@@ -74,7 +74,11 @@ async fn main() -> anyhow::Result<()> {
     let json = match cli.cmd {
         Cmd::Me => serde_json::to_value(
             client
-                .get_current_user(None, ACCEPT, types::GetCurrentUserContentType::ApplicationJson)
+                .get_current_user(
+                    None,
+                    ACCEPT,
+                    types::GetCurrentUserContentType::ApplicationJson,
+                )
                 .await?
                 .into_inner(),
         )?,

@@ -60,14 +60,20 @@ fn inline_pass(node: &mut Value, snapshot: &Value) -> bool {
                     return true;
                 }
             }
-            map.values_mut()
-                .fold(false, |changed, v| inline_pass(v, snapshot) || changed)
+            inline_children(map.values_mut(), snapshot)
         }
-        Value::Array(items) => items
-            .iter_mut()
-            .fold(false, |changed, v| inline_pass(v, snapshot) || changed),
+        Value::Array(items) => inline_children(items.iter_mut(), snapshot),
         _ => false,
     }
+}
+
+/// Inlines into every child; deliberately no short-circuit so one pass visits all of them.
+fn inline_children<'a>(children: impl Iterator<Item = &'a mut Value>, snapshot: &Value) -> bool {
+    let mut changed = false;
+    for child in children {
+        changed |= inline_pass(child, snapshot);
+    }
+    changed
 }
 
 /// Reduces every `content` map to a single media type, preferring `application/json`.
