@@ -899,14 +899,19 @@ checksum = "7c87def4c32ab89d880effc9e097653c8da5d6ef28e6b539d313baaacfbafcbe"
 name = "pagerduty-api"
 version = "0.1.0"
 dependencies = [
+ "anyhow",
  "bytes",
  "chrono",
+ "clap",
  "futures",
  "prettyplease",
+ "proc-macro2",
  "progenitor",
  "progenitor-client",
+ "regex",
  "regress 0.10.5",
  "reqwest",
+ "schemars",
  "serde",
  "serde_json",
  "syn 2.0.119",
@@ -928,6 +933,8 @@ dependencies = [
  "mimalloc",
  "pagerduty-api",
  "reqwest",
+ "schemars",
+ "serde",
  "serde_json",
  "tokio",
 ]

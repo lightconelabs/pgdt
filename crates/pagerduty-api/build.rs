@@ -14,20 +14,72 @@ fn main() {
     prune_media_types(&mut spec);
     drop_multipart_ops(&mut spec);
     scrub_bad_defaults(&mut spec);
+    relax_header_params(&mut spec);
     mark_documented_nullables(&mut spec);
     drop_multi_status_responses(&mut spec);
     unify_error_responses(&mut spec);
 
     let spec = serde_json::from_value(spec).expect("patched spec is not a valid OpenAPI document");
-    let mut generator = progenitor::Generator::default();
+    let mut settings = progenitor::GenerationSettings::default();
+    settings
+        .with_interface(progenitor::InterfaceStyle::Builder)
+        .with_derive("schemars::JsonSchema");
+    let mut generator = progenitor::Generator::new(&settings);
+    let out_dir = std::env::var("OUT_DIR").unwrap();
+    let out_dir = std::path::Path::new(&out_dir);
+
     let tokens = generator
         .generate_tokens(&spec)
         .expect("progenitor failed to generate client");
-    let ast = syn::parse2(tokens).expect("generated code failed to parse");
-    let content = prettyplease::unparse(&ast);
+    write_pretty(tokens, &out_dir.join("codegen.rs"));
 
-    let out = std::path::Path::new(&std::env::var("OUT_DIR").unwrap()).join("codegen.rs");
-    std::fs::write(out, content).expect("failed to write generated code");
+    // A full clap CLI covering every operation, exposed by pgdt as `pgdt api`.
+    let cli_tokens = generator
+        .cli(&spec, "crate")
+        .expect("progenitor failed to generate CLI");
+    let ast = syn::parse2(cli_tokens).expect("generated CLI failed to parse");
+    let cli_code = fix_vec_value_parsers(&prettyplease::unparse(&ast));
+    std::fs::write(out_dir.join("cli.rs"), cli_code).expect("failed to write generated CLI");
+}
+
+fn write_pretty(tokens: proc_macro2::TokenStream, path: &std::path::Path) {
+    let ast = syn::parse2(tokens).expect("generated code failed to parse");
+    std::fs::write(path, prettyplease::unparse(&ast)).expect("failed to write generated code");
+}
+
+/// Repairs `value_parser!` calls the CLI generator emits that do not compile.
+///
+/// `value_parser!(Vec<T>)` fails because clap has no `ValueParserFactory` for
+/// `Vec`; it becomes a comma-separated closure parser still yielding one
+/// `Vec<T>` value, matching the generated `get_one::<Vec<T>>`. Newtype wrappers
+/// without `FromStr` become serde-based string parsers.
+fn fix_vec_value_parsers(code: &str) -> String {
+    let vec_re = regex::Regex::new(
+        r"(?s)::clap::value_parser!\(\s*(?:::std::vec::)?Vec\s*<\s*(.*?)\s*>\s*\)",
+    )
+    .expect("static regex");
+    let code = vec_re.replace_all(code, |caps: &regex::Captures<'_>| {
+        let ty = caps[1].replace(char::is_whitespace, "");
+        format!(
+            "|s: &str| -> ::std::result::Result<Vec<{ty}>, ::std::string::String> {{ \
+             s.split(',').map(|v| v.trim().parse::<{ty}>().map_err(|e| e.to_string())).collect() }}"
+        )
+    });
+
+    // ponytail: single known FromStr-less type; extend the list if new ones appear
+    let newtype_re = regex::Regex::new(
+        r"(?s)::clap::value_parser!\(\s*(types::AutomationActionsActionClassificationEnum)\s*\)",
+    )
+    .expect("static regex");
+    newtype_re
+        .replace_all(&code, |caps: &regex::Captures<'_>| {
+            let ty = &caps[1];
+            format!(
+                "|s: &str| serde_json::from_value::<{ty}>(\
+                 serde_json::Value::String(s.to_string())).map_err(|e| e.to_string())"
+            )
+        })
+        .into_owned()
 }
 
 /// Inlines `$ref`s that point inside a component (e.g. `#/components/schemas/Tag/allOf/0`).
@@ -208,6 +260,25 @@ fn unify_error_responses(spec: &mut Value) {
                 }
             }
         }
+    }
+}
+
+/// Makes `Accept`/`Content-Type` header parameters optional.
+///
+/// The spec wrongly requires them even on GETs; the real API does not. Left
+/// required, every generated CLI operation would demand --accept/--content-type.
+fn relax_header_params(node: &mut Value) {
+    match node {
+        Value::Object(map) => {
+            let header = map.get("in").and_then(Value::as_str) == Some("header");
+            let name = map.get("name").and_then(Value::as_str).unwrap_or_default();
+            if header && ["accept", "content-type"].contains(&name.to_lowercase().as_str()) {
+                map.insert("required".to_owned(), Value::Bool(false));
+            }
+            map.values_mut().for_each(relax_header_params);
+        }
+        Value::Array(items) => items.iter_mut().for_each(relax_header_params),
+        _ => {}
     }
 }
 

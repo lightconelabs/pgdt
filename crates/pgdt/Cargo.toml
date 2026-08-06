@@ -11,6 +11,8 @@ description = "Pagodite (pgdt) - a PagerDuty CLI."
 anyhow = "1"
 clap = { version = "4", features = ["derive", "env"] }
 mimalloc = "0.1"
+schemars = "0.8"
+serde = "1"
 pagerduty-api.workspace = true
 reqwest = { version = "0.13", features = ["json", "rustls"], default-features = false }
 serde_json = "1"
