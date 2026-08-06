@@ -1,0 +1,17 @@
+[package]
+name = "pgdt"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "pgdt - a PagerDuty CLI."
+
+[dependencies]
+anyhow = "1"
+clap = { version = "4", features = ["derive", "env"] }
+mimalloc = "0.1"
+pagerduty-api.workspace = true
+reqwest = { version = "0.13", features = ["json", "rustls"], default-features = false }
+serde_json = "1"
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }

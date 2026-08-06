@@ -1,0 +1,17 @@
+[workspace]
+resolver = "2"
+members = ["crates/pagerduty-api", "crates/pgdt"]
+
+[workspace.package]
+edition = "2021"
+license = "MIT"
+repository = "https://github.com/lightconelabs/pgdt"
+homepage = "https://github.com/lightconelabs/pgdt"
+
+# The profile that 'dist' will build with
+[profile.dist]
+inherits = "release"
+lto = "thin"
+
+[workspace.dependencies]
+pagerduty-api = { path = "crates/pagerduty-api" }
