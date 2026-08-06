@@ -1,6 +1,6 @@
-# pgdt
+# Pagodite
 
-A PagerDuty CLI. Prints JSON, pipes well into `jq`.
+A PagerDuty CLI, abbreviated `pgdt`. Prints JSON, pipes well into `jq`.
 
 ## Install
 

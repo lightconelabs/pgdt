@@ -1,4 +1,4 @@
-//! pgdt: a PagerDuty CLI.
+//! Pagodite (`pgdt`): a PagerDuty CLI.
 
 // Rust guideline compliant 2026-07-18
 
@@ -16,7 +16,7 @@ const ACCEPT: &str = "application/vnd.pagerduty+json;version=2";
 const BASE_URL: &str = "https://api.pagerduty.com";
 
 #[derive(Debug, Parser)]
-#[command(name = "pgdt", version, about = "A PagerDuty CLI")]
+#[command(name = "pgdt", version, about = "Pagodite - a PagerDuty CLI")]
 struct Cli {
     /// PagerDuty API token (REST API key or user token).
     #[arg(long, env = "PAGERDUTY_TOKEN", hide_env_values = true, global = true)]

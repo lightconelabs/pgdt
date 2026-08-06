@@ -5,7 +5,7 @@ edition.workspace = true
 license.workspace = true
 repository.workspace = true
 homepage.workspace = true
-description = "pgdt - a PagerDuty CLI."
+description = "Pagodite (pgdt) - a PagerDuty CLI."
 
 [dependencies]
 anyhow = "1"
